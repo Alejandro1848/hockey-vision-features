@@ -391,3 +391,83 @@ oclusiones, puck pequeño, movimiento y diferencias de cámara. Aumentar a 960
 puede mejorar la representación de objetos pequeños, pero aumenta trabajo y
 memoria: se propondrá tras medir 640, solicitando autorización antes de ejecutar.
 Core ML queda como posibilidad futura, sin implementación en esta fase.
+
+## Guía rápida de comandos
+
+Con un video propio puedes generar un clip con las detecciones dibujadas y
+tablas que indican cuántos jugadores aparecen y cuándo se ve el puck. Este
+recorrido usa macOS con Apple Silicon y Python 3.12.
+
+### 1. Abrir la rama de pruebas
+
+Si ya tienes el proyecto, cambia a la rama desde la carpeta del repositorio.
+
+```bash
+git fetch origin
+git switch pruebas/guia-rapida
+```
+
+Para empezar en otra Mac con acceso SSH al repositorio, clona directamente la rama.
+
+```bash
+git clone --branch pruebas/guia-rapida git@github.com:Alejandro1848/hockey-vision-features.git
+cd hockey-vision-features
+```
+
+### 2. Preparar el entorno y el modelo
+
+En una copia nueva, crea el entorno e instala las dependencias una vez.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --only-binary=:all: -r requirements.txt
+```
+
+Si ya tenías el entorno instalado, basta con `source .venv/bin/activate`.
+El primer comando siguiente descarga los pesos oficiales (unos 52 MB) o
+verifica la copia local. El segundo muestra el dispositivo disponible y el
+estado del modelo.
+
+```bash
+python -m src.modelo --download
+python -m src.diagnostico
+```
+
+### 3. Procesar un clip y extraer sus variables
+
+Coloca un video en `videos/entrada/` y ajusta `VIDEO` a su nombre. Ejecuta el
+bloque en una misma terminal. Cada prueba crea una carpeta nueva bajo
+`resultados/`. Para analizar el video completo, quita `--max-frames 30`.
+
+```bash
+VIDEO="videos/entrada/hockey_test_01.mp4"
+mkdir -p resultados
+SALIDA=$(mktemp -d resultados/prueba-XXXXXX)
+python -m src.inferencia --input "$VIDEO" --output "$SALIDA" --device auto --max-frames 30
+python scripts/generar_features.py --results "$SALIDA"
+echo "$SALIDA"
+```
+
+### 4. Revisar lo que detectó el modelo
+
+En esa misma terminal, abre el clip anotado y consulta el resumen de los
+fotogramas procesados.
+
+```bash
+open "$SALIDA/video_anotado.mp4"
+head -n 2 "$SALIDA/features/resumen_video.csv"
+```
+
+| Para responder esta pregunta | Abre este archivo dentro de la carpeta de salida |
+|---|---|
+| ¿Dónde dibujó el modelo cada caja y con qué confianza? | `detecciones.csv` |
+| ¿Cuántos jugadores detectó en cada fotograma y dónde apareció el puck? | `features/features_fotograma.csv` |
+| ¿En qué porcentaje de los fotogramas de cada segundo detectó el puck? | `features/features_segundo.csv` |
+| ¿Qué mide cada variable y en qué unidades? | `features/diccionario_features.csv` |
+
+Las distancias de estas tablas se expresan en píxeles o en alturas aparentes de
+jugador. Para obtener trayectorias en metros, calibra las marcas de la pista
+para tu video siguiendo la [guía de proyección táctica](docs/proyeccion_tactica.md).
+
+Para comprobar la instalación con videos sintéticos, ejecuta `python -m pytest -q`.
