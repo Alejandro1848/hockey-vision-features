@@ -1,0 +1,49 @@
+# HockeyAI – instrucciones para Claude (copiar en CLAUDE.md)
+
+## Contexto del proyecto
+- Objetivo (CEO): recolectar datos de hockey sobre hielo de bajo costo (video, incluso de celular) para
+  (1) ganar partidos y (2) evaluar/entrenar jugadores. Primero datos, después métricas, después modelos.
+- Modelo integrado: solo HockeyAI (YOLOv8m, 7 clases) de huggingface.co/SimulaMet-HOST/HockeyAI.
+  Clases internas: centriod, faceoff, goal, goalie, player, puck, referee ("centriod" es error del checkpoint; no corregir).
+- Otros modelos de hockey de SimulaMet-HOST (HockeyRink, HockeyOrient, highlight-generation-icehockey)
+  NO están integrados. No afirmar que se usan.
+- La página de Notion del equipo requiere login y no se puede leer desde Claude. Si una tarea depende
+  de ella, pedir al usuario que pegue su contenido; no inventar lo que dice.
+
+## Reglas de trabajo
+- Responder en español. Hacer solo lo que se pide; no añadir tareas extra.
+- NO modificar models/ (pesos y manifiesto) ni el código existente de src/ sin autorización explícita.
+- Scripts nuevos van en scripts/. No sobrescribir carpetas de resultados: cada ejecución usa una carpeta nueva.
+- Nunca modificar videos originales. Si un video no tiene extensión (p. ej. ~/Downloads/videoplayback),
+  copiarlo a videos/entrada/<nombre>.mp4 con `cp -n` y comprobar SHA-256 de original y copia.
+- Usar siempre el entorno del proyecto: `.venv/bin/python`. No importar ultralytics fuera de src/
+  (src/__init__.py fija las cachés dentro del proyecto).
+- Herramientas de documentos (PDF con reportlab, etc.) se instalan en un venv del scratchpad, no en .venv.
+
+## Inferencia (parámetros fijos para comparar rondas)
+    .venv/bin/python -c 'from src.modelo import probe_mps; print(probe_mps())'   # comprobar GPU MPS
+    /usr/bin/time -l .venv/bin/python -m src.inferencia \
+      --input videos/entrada/<video>.mp4 --output resultados/<video>_640 \
+      --device mps --imgsz 640 --conf 0.25 --stride 1 --save-video --save-csv --save-json
+- Videos largos (>1 min): ejecutar en segundo plano y esperar la notificación.
+- Cambiar imgsz/conf/stride solo si el usuario lo pide, y en otra carpeta de salida.
+
+## Features tabulares
+    .venv/bin/python scripts/generar_features.py --results resultados/<video>_640
+- Salidas en resultados/<video>_640/features/: features_fotograma.csv, features_segundo.csv,
+  resumen_video.csv, diccionario_features.csv, tiempos_features.json.
+- Formato tabular (CSV) con frame_id y timestamp_s para comparar contra el video anotado.
+
+## Tiempos y costos (siempre reportar)
+- Hardware: modelo de Mac, chip, núcleos CPU/GPU, memoria (system_profiler SPHardwareDataType).
+- Software: Python, torch, ultralytics, opencv, numpy, pandas (versiones de requirements.txt).
+- Tiempos: inference_seconds y processing_seconds de metricas.json, tiempo total de pared y memoria
+  máxima de /usr/bin/time -l, y total_s de tiempos_features.json.
+- Expresar el costo como minutos de cómputo por minuto de video y FPS efectivos; no inventar precios.
+
+## Honestidad en los reportes
+- Las detecciones acumuladas NO son jugadores únicos (no hay tracking ni identidad).
+- Distancias en píxeles o "alturas de jugador", no metros (no hay calibración de pista).
+- Sin anotaciones de referencia no se reportan mAP, precision ni recall.
+- Mencionar errores conocidos: porteros lejanos como player, sticks como puck, duplicados en oclusiones.
+- Si algo no se ejecutó o falló, decirlo explícitamente.

@@ -1,0 +1,41 @@
+# Entornos, herramientas y cachés locales
+.venv/
+.tools/
+.cache/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+.DS_Store
+
+# Pesos descargados y videos de entrada o exportados
+/models/*
+!/models/.gitkeep
+*.pt
+*.pth
+*.onnx
+/videos/entrada/*
+!/videos/entrada/.gitkeep
+*.mp4
+*.mov
+*.webm
+*.ogv
+*.avi
+*.mkv
+*.m4v
+*.mpg
+*.mpeg
+
+# Salidas de inferencia, seguimiento, calibración y análisis
+/resultados/*
+!/resultados/.gitkeep
+/ref_*.png
+
+# Reportes locales de diagnóstico, pruebas y evaluación por video
+/docs/entorno.json
+/docs/modelo_verificado.json
+/docs/cajas_invalidas_ronda_*.json
+/docs/pruebas_*.xml
+/docs/reporte_tecnico_*.pdf

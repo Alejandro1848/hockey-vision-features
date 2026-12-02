@@ -1,0 +1,217 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>HockeyAI Compute Report</title><style>
+:root{--bg:#fff;--bg2:#f5f5f7;--ink:#1d1d1f;--ink2:#6e6e73;--ink3:#86868b;--line:#d2d2d7;--blue:#0071e3;--blue2:#2997ff;
+--orange:#ff9f0a;--red:#ff3b30;--green:#34c759;--rinkred:#d93a3a;--rinkblue:#2f6fd6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+#stage{position:absolute;width:1920px;height:1080px;left:50%;top:50%;transform-origin:50% 50%}
+.slide{position:absolute;inset:0;background:var(--bg);color:var(--ink);padding:96px 128px;opacity:0;visibility:hidden;
+transition:opacity .7s ease,visibility .7s;overflow:hidden}
+.slide.active{opacity:1;visibility:visible}
+.slide.gray{background:var(--bg2)}
+.slide.dark{background:#000;color:#f5f5f7}
+.slide.dark .sub,.slide.dark .muted{color:#a1a1a6}
+.eyebrow{font-size:26px;font-weight:600;color:var(--blue);margin:0 0 14px;letter-spacing:.005em}
+.dark .eyebrow{color:var(--blue2)}
+.title{font-size:72px;font-weight:700;letter-spacing:-.025em;line-height:1.04;margin:0}
+.sub{font-size:32px;line-height:1.38;color:var(--ink2);margin:22px 0 0;font-weight:400;max-width:1500px}
+.muted{color:var(--ink2)}.small{font-size:20px}.tiny{font-size:17px;line-height:1.45}
+.num{position:absolute;right:56px;bottom:40px;font-size:18px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.foot{position:absolute;left:128px;bottom:40px;font-size:17px;color:var(--ink3)}
+.rise{opacity:0;transform:translateY(28px)}
+.slide.active .rise{animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+.f{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.f.on{opacity:1;transform:none}
+.fz{opacity:0;transform:scale(.6);transition:opacity .45s ease,transform .55s cubic-bezier(.3,1.6,.5,1)}
+.fz.on{opacity:1;transform:scale(1)}
+path.draw,line.draw{stroke-dasharray:1000;stroke-dashoffset:1000;transition:stroke-dashoffset 1s ease}
+path.draw.on,line.draw.on{stroke-dashoffset:0;opacity:1;transform:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:56px}
+.card{background:var(--bg2);border-radius:28px;padding:40px 44px}
+.gray .card{background:#fff}
+.card h3{font-size:34px;margin:0 0 12px;font-weight:650;letter-spacing:-.01em}
+.card p{font-size:24px;line-height:1.45;color:var(--ink2);margin:0}
+.tag{display:inline-block;font-size:18px;font-weight:600;padding:6px 14px;border-radius:999px;margin-bottom:18px}
+.tag.blue{background:#e8f1fd;color:var(--blue)}.tag.red{background:#fdecea;color:#d70015}.tag.green{background:#e7f7ec;color:#248a3d}
+.tag.gray{background:#ececf0;color:var(--ink2)}
+ul.clean{list-style:none;padding:0;margin:0}
+ul.clean li{font-size:24px;line-height:1.4;padding:10px 0;border-bottom:1px solid var(--line);color:var(--ink)}
+ul.clean li:last-child{border-bottom:0}
+ul.clean li span{color:var(--ink2)}
+.chip{display:inline-block;font-size:20px;padding:9px 18px;border-radius:999px;background:var(--bg2);margin:0 10px 12px 0;color:var(--ink)}
+.bar{display:grid;grid-template-columns:420px 1fr 80px;align-items:center;gap:22px;margin:16px 0;font-size:24px}
+.bar .track{height:22px;border-radius:11px;background:#e8e8ed;overflow:hidden}
+.bar .fill{height:100%;border-radius:11px;background:#c7c7cc;width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.slide.active .bar .fill{width:var(--w)}
+.bar.hi .fill{background:var(--blue)}.bar.hi{font-weight:650}
+.bar .v{font-variant-numeric:tabular-nums;text-align:right;color:var(--ink2)}
+.big{font-size:84px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.big small{font-size:36px;font-weight:600;letter-spacing:-.01em}
+.stat .lbl{font-size:21px;color:var(--ink2);margin-top:10px;line-height:1.35}
+.node{position:absolute;width:250px;background:#fff;border-radius:22px;padding:20px 22px 18px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 28px rgba(0,0,0,.07)}
+.node .n{font-size:15px;font-weight:700;color:var(--blue);margin-bottom:6px;letter-spacing:.04em}
+.node h4{font-size:24px;margin:0 0 6px;font-weight:650;letter-spacing:-.01em;line-height:1.15}
+.node p{font-size:17px;line-height:1.38;color:var(--ink2);margin:0}
+.node .ref{font-size:14.5px;color:var(--ink3);margin-top:10px;line-height:1.35;border-top:1px solid #ececf0;padding-top:8px}
+.lane{position:absolute;font-size:19px;font-weight:600;color:var(--ink3);letter-spacing:.06em;text-transform:uppercase}
+.badge{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:var(--blue);color:#fff;
+font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px rgba(255,255,255,.9),0 6px 16px rgba(0,0,0,.25)}
+.legend li{display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:start;font-size:21px;line-height:1.32;padding:6px 0}
+.legend li b{display:flex;width:36px;height:36px;border-radius:50%;background:var(--blue);color:#fff;font-size:18px;align-items:center;justify-content:center}
+.legend li span{color:var(--ink2)}
+.eq{background:#fff;border-radius:22px;padding:22px 30px;margin-bottom:18px}
+.gray .eq{background:#fff}
+.eq .cap{font-size:19px;color:var(--ink2);margin-bottom:8px;font-weight:500}
+math{font-size:30px;font-family:"STIX Two Math","Cambria Math","Latin Modern Math",serif}
+.col3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px}
+.col3 .card{padding:34px 34px}
+.col3 li{font-size:20.5px;line-height:1.38;padding:9px 0;border-bottom:1px solid #e3e3e8;list-style:none}
+.col3 li:last-child{border-bottom:0}
+.col3 ul{padding:0;margin:0}
+.col3 li em{display:block;font-style:normal;color:var(--ink2);font-size:17.5px;margin-top:2px}
+.src{font-size:14px;color:var(--ink3);margin-left:6px}
+.hint{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);font-size:17px;color:#6e6e73}
+#progress{position:fixed;left:0;bottom:0;height:3px;background:var(--blue);transition:width .5s ease;z-index:5}
+.matrix{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;width:520px;height:340px}
+.matrix div{border-radius:18px;padding:18px 20px;font-size:21px;line-height:1.3}
+.matrix b{display:block;font-size:24px;margin-bottom:4px}
+
+table.t{width:100%;border-collapse:collapse;font-size:22px;font-variant-numeric:tabular-nums}
+table.t th{white-space:nowrap;font-size:17px;font-weight:600;color:var(--ink3);text-align:left;padding:0 18px 14px 0;letter-spacing:.04em;text-transform:uppercase}
+table.t td{padding:15px 18px 15px 0;border-top:1px solid var(--line);vertical-align:top}
+table.t td.r,table.t th.r{text-align:right;white-space:nowrap}
+table.t td.nw{white-space:nowrap}
+table.t td b{font-weight:650}
+table.t td span{display:block;color:var(--ink2);font-size:17px;margin-top:3px}
+.hb{display:grid;grid-template-columns:360px 1fr 110px;align-items:center;gap:20px;margin:0;height:58px;font-size:22px}
+.hb .lab{line-height:1.2}.hb .lab span{display:block;font-size:16px;color:var(--ink2)}
+.hb .tr{position:relative;height:26px}
+.hb .fl{position:absolute;left:0;top:0;height:100%;border-radius:0 4px 4px 0;background:#c7c7cc;width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.slide.active .hb .fl{width:var(--w)}
+.hb.hi .fl{background:#257de0}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.hb:hover .fl{filter:brightness(.92)}
+.rt{position:absolute;top:-14px;bottom:-14px;width:0;border-left:2px dashed #86868b}
+.rt i{position:absolute;top:-30px;left:-60px;width:120px;text-align:center;font-style:normal;font-size:15px;color:var(--ink2)}
+.stack{display:flex;gap:2px;height:64px;width:100%}
+.stack div{height:100%;transition:flex-grow 1.2s cubic-bezier(.2,.7,.2,1)}
+.stack div:first-child{border-radius:4px 0 0 4px}.stack div:last-child{border-radius:0 4px 4px 0}
+.stack div:hover{filter:brightness(.92)}
+.skey{display:grid;grid-template-columns:22px 1fr 200px;gap:14px;align-items:baseline;font-size:22px;padding:11px 0;border-bottom:1px solid var(--line)}
+.skey:last-child{border-bottom:0}
+.skey i{width:18px;height:18px;border-radius:4px;display:block;transform:translateY(2px)}
+.skey .v{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.skey .v span{color:var(--ink2);font-weight:400;margin-left:8px}
+.skey em{font-style:normal;display:block;font-size:16.5px;color:var(--ink2);margin-top:2px}
+.kv{display:grid;grid-template-columns:230px 1fr;gap:6px 24px;font-size:23px;line-height:1.35}
+.kv dt{color:var(--ink2)}.kv dd{margin:0;font-weight:500}
+.note{font-size:19px;line-height:1.45;color:var(--ink2)}
+</style></head>
+<body><div id="stage"><section class="slide dark"><div style="position:absolute;left:128px;top:300px;right:128px">
+      <p class="eyebrow rise" style="--d:.1s">HockeyAI · Compute report</p>
+      <h1 class="title rise" style="--d:.25s;font-size:112px;letter-spacing:-.035em">What it costs to run.</h1>
+      <p class="sub rise" style="--d:.5s;font-size:36px;max-width:1350px">Inference times and resources for every run behind the metrics: full-game detection, feature tables, verification captures and the homography projection.</p></div>
+      <div class="hint">→ / click to advance · F for full screen</div></section><section class="slide "><p class="eyebrow rise" style="--d:0s">Test bench</p><h2 class="title rise" style="--d:0.08s">One Mac. No cloud, no discrete GPU.</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:56px;margin-top:64px">
+        <div class="card rise" style="--d:.3s"><span class="tag blue">Hardware</span>
+          <dl class="kv" style="margin:8px 0 0">
+            <dt>Machine</dt><dd>Apple M5</dd>
+            <dt>CPU</dt><dd>10 cores (4 performance + 6 efficiency)</dd>
+            <dt>GPU</dt><dd>10-core integrated · Metal 4</dd>
+            <dt>Memory</dt><dd>16 GB unified (shared CPU/GPU)</dd>
+            <dt>OS</dt><dd>macOS 26.6 · arm64</dd></dl></div>
+        <div class="card rise" style="--d:.45s"><span class="tag blue">Software</span>
+          <dl class="kv" style="margin:8px 0 0">
+            <dt>Model</dt><dd>HockeyAI · YOLOv8m · 52 MB weights</dd>
+            <dt>Runtime</dt><dd>PyTorch 2.9.1 on MPS (Metal GPU)</dd>
+            <dt>Detector</dt><dd>Ultralytics 8.3.233 · 640 px · batch 1 · FP32</dd>
+            <dt>Geometry</dt><dd>OpenCV 4.12 · NumPy 2.2 · SciPy (CPU)</dd>
+            <dt>Python</dt><dd>3.12.15</dd></dl></div>
+      </div>
+      <p class="note rise" style="--d:.6s;margin-top:44px;max-width:1660px"><b style="color:var(--ink)">How it was measured.</b>
+        Wall time, CPU time and peak memory (max resident set size) come from <code>/usr/bin/time -l</code>.
+        Stage breakdowns come from each run's own timers (<code>metricas.json</code>, <code>tiempos_features.json</code>, <code>reporte.json</code>).
+        The demo and the reuse run were re-measured on 26 Nov 2026. Model load and warm-up take 0.44 s and are excluded from loop timings.
+        On unified memory, RSS may not capture every Metal GPU allocation.</p><div class="num">2 / 7</div></section><section class="slide "><p class="eyebrow rise" style="--d:0s">Overview</p><h2 class="title rise" style="--d:0.08s">Two runs carry the cost.</h2>
+      <p class="sub rise" style="--d:.2s;font-size:27px">Seconds of compute per second of video. Anything right of the dashed line runs slower than real time.</p>
+      <div style="display:grid;grid-template-columns:960px 1fr;gap:56px;margin-top:56px">
+        <div class="rise" style="--d:.3s;position:relative;align-self:start">
+          <div style="position:absolute;left:380px;right:130px;top:0;bottom:0;pointer-events:none"><div class="rt" style="left:20%"><i>real time 1×</i></div></div>
+          <div class="hb hi" title="Homography projection: 4.55 s of compute per second of video · wall 68.3 s · peak RAM 0.44 GB · CPU"><div class="lab">Homography projection<span>15 s clip · 900 frames · full run</span></div><div class="tr"><div class="fl" style="--w:91.05%"></div></div><div class="v">4.55×</div></div><div class="hb hi" title="HockeyAI inference: 3.37 s of compute per second of video · wall 35.9 min · peak RAM 1.42 GB · GPU (MPS)"><div class="lab">HockeyAI inference<span>1080p60 · 10:38 · 38,263 frames</span></div><div class="tr"><div class="fl" style="--w:67.34%"></div></div><div class="v">3.37×</div></div><div class="hb" title="Inference, validation clips: 1.74 s of compute per second of video · wall 56.9 s · peak RAM — · GPU (MPS)"><div class="lab">Inference, validation clips<span>3 × 4K25 · 32.7 s · 817 frames</span></div><div class="tr"><div class="fl" style="--w:34.79%"></div></div><div class="v">1.74×</div></div><div class="hb" title="Homography, reuse (new IDs): 0.83 s of compute per second of video · wall 12.4 s · peak RAM 0.50 GB · CPU"><div class="lab">Homography, reuse (new IDs)<span>15 s clip · re-render only</span></div><div class="tr"><div class="fl" style="--w:16.55%"></div></div><div class="v">0.83×</div></div><div class="hb" title="Demo captures + checks: 0.36 s of compute per second of video · wall 5.4 s · peak RAM 0.44 GB · CPU"><div class="lab">Demo captures + checks<span>15 s clip · 900 JPEGs + 10 checks</span></div><div class="tr"><div class="fl" style="--w:7.25%"></div></div><div class="v">0.36×</div></div><div class="hb" title="Feature tables: 0.02 s of compute per second of video · wall 15.1 s · peak RAM 0.53 GB · CPU · 1 core"><div class="lab">Feature tables<span>10:38 video · 344,934 detections</span></div><div class="tr"><div class="fl" style="--w:0.47%"></div></div><div class="v">0.02×</div></div></div>
+        <div class="rise" style="--d:.45s"><table class="t"><tr><th>Run</th><th class="r">Wall</th><th class="r">Peak RAM</th><th>Device</th></tr><tr><td><b>Homography projection</b></td><td class="r">68.3 s</td><td class="r">0.44 GB</td><td class="nw">CPU</td></tr><tr><td><b>HockeyAI inference</b></td><td class="r">35.9 min</td><td class="r">1.42 GB</td><td class="nw">GPU (MPS)</td></tr><tr><td><b>Inference, validation clips</b></td><td class="r">56.9 s</td><td class="r">—</td><td class="nw">GPU (MPS)</td></tr><tr><td><b>Homography, reuse (new IDs)</b></td><td class="r">12.4 s</td><td class="r">0.50 GB</td><td class="nw">CPU</td></tr><tr><td><b>Demo captures + checks</b></td><td class="r">5.4 s</td><td class="r">0.44 GB</td><td class="nw">CPU</td></tr><tr><td><b>Feature tables</b></td><td class="r">15.1 s</td><td class="r">0.53 GB</td><td class="nw">CPU · 1 core</td></tr></table></div>
+      </div><div class="num">3 / 7</div></section><section class="slide "><p class="eyebrow rise" style="--d:0s">HockeyAI inference · full broadcast</p><h2 class="title rise" style="--d:0.08s">10 minutes of hockey, 36 minutes of compute.</h2>
+      <div style="display:grid;grid-template-columns:720px 1fr;gap:80px;margin-top:56px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:44px 36px;align-content:start">
+          <div class="stat rise" style="--d:0.3s" ><div class="big" style="font-size:64px">17.8<small> FPS</small></div><div class="lbl">effective throughput (video is 59.94 FPS)</div></div>
+          <div class="stat rise" style="--d:0.4s" ><div class="big" style="font-size:64px">3.4<small>×</small></div><div class="lbl">slower than real time (2,149 s loop for 638 s)</div></div>
+          <div class="stat rise" style="--d:0.5s" ><div class="big" style="font-size:64px">43.2<small> ms</small></div><div class="lbl">model time per frame, of 56.2 ms total</div></div>
+          <div class="stat rise" style="--d:0.6s" ><div class="big" style="font-size:64px">1.42<small> GB</small></div><div class="lbl">peak RAM · CPU averaged 0.46 cores</div></div>
+        </div>
+        <div>
+          <div class="f" data-step="1"><p style="font-size:21px;font-weight:600;color:var(--ink2);margin:0 0 16px">Where the 2,149 s of the processing loop went</p><div class="stack"><div style="flex-grow:1653.78;background:#257de0" title="Model forward pass: 1653.78 s (76.9 %)"></div><div style="flex-grow:495.64999999999986;background:#f47230" title="Decode, draw and encode: 495.65 s (23.1 %)"></div></div><div style="margin-top:22px"><div class="skey"><i style="background:#257de0"></i><div>Model forward pass<em>YOLOv8m on the Metal GPU, letterboxed to 640 px</em></div><div class="v">1,653.8 s<span>77 %</span></div></div><div class="skey"><i style="background:#f47230"></i><div>Decode, draw and encode<em>OpenCV read, box drawing, annotated MP4 + CSV writing</em></div><div class="v">495.6 s<span>23 %</span></div></div></div></div>
+          <div class="f" data-step="2" style="margin-top:40px"><p style="font-size:21px;font-weight:600;color:var(--ink2);margin:0 0 10px">Resolution check: same model, two inputs</p>
+            <table class="t"><tr><th>Input</th><th class="r">Model ms / frame</th><th class="r">Other ms / frame</th><th class="r">FPS</th></tr>
+              <tr><td><b>1080p60 broadcast</b></td><td class="r">43.2</td><td class="r">13.0</td><td class="r">17.8</td></tr>
+              <tr><td><b>4K25 validation clips</b><span>3 clips, 817 frames</span></td><td class="r">42.3</td><td class="r">27.3</td><td class="r">14.4</td></tr></table>
+            <p class="note" style="margin-top:14px">The model cost does not depend on resolution, because every frame is resized to 640 px. 4K is slower only because decoding and writing larger frames costs more.</p></div>
+        </div></div><div class="num">4 / 7</div></section><section class="slide "><p class="eyebrow rise" style="--d:0s">Homography projection · 15 s clip</p><h2 class="title rise" style="--d:0.08s">Geometry runs on the CPU. Half of it checks itself.</h2>
+      <div style="display:grid;grid-template-columns:720px 1fr;gap:80px;margin-top:56px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:44px 36px;align-content:start">
+          <div class="stat rise" style="--d:0.3s" ><div class="big" style="font-size:64px">68.3<small> s</small></div><div class="lbl">full run for 900 frames (15.0 s of video)</div></div>
+          <div class="stat rise" style="--d:0.4s" ><div class="big" style="font-size:64px">4.6<small>×</small></div><div class="lbl">slower than real time · 75.9 ms per frame</div></div>
+          <div class="stat rise" style="--d:0.5s" ><div class="big" style="font-size:64px">0.44<small> GB</small></div><div class="lbl">peak RAM · CPU averaged 1.5 cores</div></div>
+          <div class="stat rise" style="--d:0.6s" ><div class="big" style="font-size:64px">12.4<small> s</small></div><div class="lbl">to re-run with new player IDs (cached camera and tracks)</div></div>
+        </div>
+        <div class="f" data-step="1"><p style="font-size:21px;font-weight:600;color:var(--ink2);margin:0 0 16px">Where the 68.3 s went</p><div class="stack"><div style="flex-grow:33.84;background:#257de0" title="Line-alignment scoring: 33.84 s (49.6 %)"></div><div style="flex-grow:21.28;background:#f47230" title="Camera motion: 21.28 s (31.2 %)"></div><div style="flex-grow:11.81;background:#00b894" title="Video rendering: 11.81 s (17.3 %)"></div><div style="flex-grow:1.3600000000000012;background:#f2a600" title="Tracking, projection and I/O: 1.36 s (2.0 %)"></div></div><div style="margin-top:22px"><div class="skey"><i style="background:#257de0"></i><div>Line-alignment scoring<em>Projects the rink template every frame, to accept or reject each H</em></div><div class="v">33.8 s<span>50 %</span></div></div><div class="skey"><i style="background:#f47230"></i><div>Camera motion<em>Shi–Tomasi + Lucas–Kanade + RANSAC between consecutive frames</em></div><div class="v">21.3 s<span>31 %</span></div></div><div class="skey"><i style="background:#00b894"></i><div>Video rendering<em>1280×1300 MP4: video above, 2D rink below</em></div><div class="v">11.8 s<span>17 %</span></div></div><div class="skey"><i style="background:#f2a600"></i><div>Tracking, projection and I/O<em>IoU + Hungarian tracker, H·p projection, calibration, CSV, plot</em></div><div class="v">1.4 s<span>2 %</span></div></div></div>
+          <p class="note" style="margin-top:20px">Tracking and projection are almost free: 0.59 s for 204 tracks. In the reuse run, 95 % of the 12.4 s is rendering the video again.</p></div>
+      </div><div class="num">5 / 7</div></section><section class="slide gray"><p class="eyebrow rise" style="--d:0s">The light stages, and the disk</p><h2 class="title rise" style="--d:0.08s">Tables are cheap. Video is not.</h2>
+      <div style="display:grid;grid-template-columns:640px 1fr;gap:80px;margin-top:56px">
+        <div style="display:grid;gap:30px;align-content:start">
+          <div class="card rise" style="--d:.3s;padding:32px 38px"><span class="tag gray">Feature tables</span>
+            <div class="big" style="font-size:64px">15.1<small> s</small></div>
+            <p style="font-size:21px;margin-top:10px">344,934 detections → 38,263 per-frame rows and 639 per-second rows. 42× faster than real time, single core, 0.53 GB peak.</p></div>
+          <div class="card rise" style="--d:.45s;padding:32px 38px"><span class="tag gray">Demo captures + verification</span>
+            <div class="big" style="font-size:64px">5.4<small> s</small></div>
+            <p style="font-size:21px;margin-top:10px">900 frame captures and 10 independent re-calculations of the metrics. 0.44 GB peak.</p></div>
+        </div>
+        <div class="f" data-step="1"><p style="font-size:21px;font-weight:600;color:var(--ink2);margin:0 0 18px">Disk footprint per output</p><div class="hb hi" style="grid-template-columns:330px 1fr 120px" title="Annotated inference video: 3,250.0 MB"><div class="lab">Annotated inference video<span>MP4 mp4v · 10:38</span></div><div class="tr"><div class="fl" style="--w:95.59%"></div></div><div class="v">3.25 GB</div></div><div class="hb" style="grid-template-columns:330px 1fr 120px" title="Source video: 457.0 MB"><div class="lab">Source video<span>videoplayback.mp4</span></div><div class="tr"><div class="fl" style="--w:13.44%"></div></div><div class="v">457 MB</div></div><div class="hb" style="grid-template-columns:330px 1fr 120px" title="Demo captures: 306.0 MB"><div class="lab">Demo captures<span>900 JPEG + 10 checks</span></div><div class="tr"><div class="fl" style="--w:9.00%"></div></div><div class="v">306 MB</div></div><div class="hb" style="grid-template-columns:330px 1fr 120px" title="Detections table: 69.0 MB"><div class="lab">Detections table<span>detecciones.csv</span></div><div class="tr"><div class="fl" style="--w:2.03%"></div></div><div class="v">69 MB</div></div><div class="hb" style="grid-template-columns:330px 1fr 120px" title="Homography outputs: 60.0 MB"><div class="lab">Homography outputs<span>MP4 + CSV + plot, per run</span></div><div class="tr"><div class="fl" style="--w:1.76%"></div></div><div class="v">60 MB</div></div><div class="hb" style="grid-template-columns:330px 1fr 120px" title="Feature tables: 5.5 MB"><div class="lab">Feature tables<span>per frame + per second</span></div><div class="tr"><div class="fl" style="--w:0.16%"></div></div><div class="v">5.5 MB</div></div>
+          <p class="note" style="margin-top:22px">The annotated MP4 is 7× the size of its source, because it is re-encoded with mp4v at 59.94 FPS. The data the metrics need (detections + features) is under 75 MB.</p></div>
+      </div><div class="num">6 / 7</div></section><section class="slide "><p class="eyebrow rise" style="--d:0s">Scaling to a full game</p><h2 class="title rise" style="--d:0.08s">Per hour of 1080p60 video, on this machine.</h2>
+      <div style="display:grid;grid-template-columns:760px 1fr;gap:80px;margin-top:56px">
+        <div class="f" data-step="1"><table class="t" style="font-size:24px">
+            <tr><th>Stage</th><th class="r">Compute / video hour</th></tr>
+            <tr><td><b>HockeyAI inference</b><span>GPU · 3.37× real time</span></td><td class="r">≈ 3.4 h</td></tr>
+            <tr><td><b>Feature tables</b><span>CPU · 0.024×</span></td><td class="r">≈ 1.4 min</td></tr>
+            <tr><td><b>Homography projection</b><span>CPU · 4.55× · plus manual calibration per camera shot</span></td><td class="r">≈ 4.6 h</td></tr>
+            <tr><td><b>Total, run in sequence</b></td><td class="r"><b>≈ 8 h</b></td></tr></table>
+          <p class="note" style="margin-top:18px">This is a linear extrapolation from the measured runs, not a measurement. Inference uses the GPU and homography the CPU, so a pipelined run could overlap them.</p></div>
+        <div class="card" style="padding:34px 38px"><p style="font-size:24px;font-weight:650;margin:0 0 6px;color:var(--ink)">Levers for the next version</p>
+          <p class="note" style="margin:0 0 6px">Expected effects, not yet measured.</p><ul class="clean"><li class="f" data-step="2" style="font-size:22px;padding:13px 0">Skip the annotated MP4 when only data is needed<br><span style="font-size:18.5px">Removes most of the 496 s of encode time and 3.25 GB per 10 minutes.</span></li><li class="f" data-step="2" style="font-size:22px;padding:13px 0">FP16, batch > 1 or a Core ML export of YOLOv8m<br><span style="font-size:18.5px">Targets the 43 ms model pass, which is 77 % of inference time.</span></li><li class="f" data-step="2" style="font-size:22px;padding:13px 0">Infer every 2nd frame (30 FPS)<br><span style="font-size:18.5px">Roughly halves detection time. Tracking still links the boxes.</span></li><li class="f" data-step="2" style="font-size:22px;padding:13px 0">Score line alignment every N frames, at lower resolution<br><span style="font-size:18.5px">Alignment is 50 % of homography time.</span></li><li class="f" data-step="2" style="font-size:22px;padding:13px 0">Detect rink keypoints automatically<br><span style="font-size:18.5px">Removes the manual keyframe calibration, the only human step.</span></li></ul></div>
+      </div><div class="num">7 / 7</div></section></div><div id="progress"></div><script>
+const stage=document.getElementById('stage');
+const slides=[...document.querySelectorAll('.slide')];
+const steps=slides.map(s=>Math.max(0,...[...s.querySelectorAll('[data-step]')].map(e=>+e.dataset.step)));
+let i=0,k=0;
+const all=new URLSearchParams(location.search).has('todo');
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(-50%,-50%) scale(${s})`;}
+function apply(){slides.forEach((s,j)=>{s.classList.toggle('active',j===i);
+  s.querySelectorAll('[data-step]').forEach(e=>e.classList.toggle('on',all||(j===i&&+e.dataset.step<=k)));});
+  document.getElementById('progress').style.width=((i+1)/slides.length*100)+'%';
+  history.replaceState(null,'','#'+(i+1));}
+function next(){if(k<steps[i]){k++;}else if(i<slides.length-1){i++;k=0;}apply();}
+function prev(){if(k>0){k--;}else if(i>0){i--;k=steps[i];}apply();}
+function go(n){i=Math.max(0,Math.min(slides.length-1,n));k=all?steps[i]:0;apply();}
+addEventListener('keydown',e=>{
+  if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();next();}
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev();}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}});
+addEventListener('click',e=>{if(e.target.closest('a'))return;(e.clientX<innerWidth*0.25)?prev():next();});
+let tx=null;addEventListener('touchstart',e=>tx=e.touches[0].clientX);
+addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>40)(d<0?next:prev)();tx=null;});
+addEventListener('resize',fit);
+fit();const h=parseInt(location.hash.slice(1));go(isNaN(h)?0:h-1);
+</script></body></html>

@@ -1,0 +1,19 @@
+{
+  "videos": [
+    {
+      "video": "hockey_test_01.mp4",
+      "size_bytes": 22211746,
+      "sha256_before": "e8c2e1df8a4f325e120269e900c3f3cd42c3a943f87868e74f3902271c80457b"
+    },
+    {
+      "video": "hockey_test_02.mp4",
+      "size_bytes": 15101688,
+      "sha256_before": "6a5e62a093051bc9edc0c928bf8a0ec500c4082fa49f74775042ccaa3d06e58f"
+    },
+    {
+      "video": "hockey_test_03.mp4",
+      "size_bytes": 21658435,
+      "sha256_before": "33ff12bcb045cb8d30f0ca56e9b1ff9673f24637284271b1807f31962b5d11d5"
+    }
+  ]
+}
