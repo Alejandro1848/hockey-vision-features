@@ -466,8 +466,78 @@ head -n 2 "$SALIDA/features/resumen_video.csv"
 | ¿En qué porcentaje de los fotogramas de cada segundo detectó el puck? | `features/features_segundo.csv` |
 | ¿Qué mide cada variable y en qué unidades? | `features/diccionario_features.csv` |
 
-Las distancias de estas tablas se expresan en píxeles o en alturas aparentes de
-jugador. Para obtener trayectorias en metros, calibra las marcas de la pista
-para tu video siguiendo la [guía de proyección táctica](docs/proyeccion_tactica.md).
-
 Para comprobar la instalación con videos sintéticos, ejecuta `python -m pytest -q`.
+
+### 5. Pasar de píxeles a metros con una homografía
+
+La homografía usa marcas conocidas del hielo para convertir posiciones de la
+imagen en coordenadas sobre la pista. Este ejemplo proyecta los primeros tres
+segundos. Empieza con una carpeta nueva para guardar la calibración y el video táctico.
+
+```bash
+mkdir -p resultados
+TRABAJO=$(mktemp -d resultados/homografia-XXXXXX)
+FIN=3
+```
+
+**Si tienes el clip de ejemplo**, usa la calibración que ya
+incluye el repositorio. Corresponde a los primeros 15 segundos de ese video
+original de 1920 × 1080. El video y sus detecciones se guardan localmente.
+
+```bash
+VIDEO="videos/entrada/videoplayback.mp4"
+SALIDA="resultados/videoplayback_640"
+CALIB="calibraciones/videoplayback_0_15s.json"
+```
+
+Si ya tienes `detecciones.csv` y `metricas.json` en esa carpeta, pasa directamente
+a la verificación. Si solo tienes el video original, genera las detecciones de
+sus primeros tres segundos (180 fotogramas a 59.94 FPS).
+
+```bash
+SALIDA="$TRABAJO/detecciones"
+python -m src.inferencia --input "$VIDEO" --output "$SALIDA" --max-frames 180 --no-save-video
+```
+
+**Si usas tu propio video**, conserva `VIDEO` y `SALIDA` del paso 3. Elige un
+tramo con marcas visibles y al menos dos patinadores. Para probar los primeros
+tres segundos, el video y las detecciones deben cubrir ese intervalo. Si solo
+procesaste 30 fotogramas, repite el paso 3 en una salida nueva quitando
+`--max-frames 30`. Elige un fotograma de ese tramo que muestre bien las marcas.
+
+```bash
+CALIB="$TRABAJO/calibracion.json"
+FOTOGRAMA=0
+python -m src.calibracion_pista extraer --video "$VIDEO" --frame "$FOTOGRAMA" --salida "$TRABAJO/referencia.png"
+python -m src.calibracion_pista marcar --video "$VIDEO" --frame "$FOTOGRAMA" --calibracion "$CALIB"
+```
+
+En la ventana de marcado, usa `n` y `p` para elegir una marca por nombre y haz
+clic en su posición sobre el hielo. Empieza con cuatro puntos de ajuste repartidos
+por la pista, de modo que ninguna terna quede en línea recta. Si
+ves otra marca, pulsa `r` antes del clic para reservarla como comprobación
+independiente. Guarda con `s` y sal con `q`. Si cambia la toma, repite `marcar`
+con otro fotograma de la nueva toma y el mismo archivo `CALIB`.
+
+**Verifica y proyecta** con cualquiera de las dos calibraciones. Primero
+comprueba en las imágenes `plantilla_frame_*.jpg` que las líneas dibujadas
+coincidan con las del hielo. La terminal también muestra el error en metros de
+las marcas de reserva. Si observas un desplazamiento, corrige las marcas antes
+de interpretar las distancias.
+
+```bash
+python -m src.calibracion_pista verificar --calibracion "$CALIB" --salida "$TRABAJO/verificacion"
+open "$TRABAJO/verificacion"
+```
+
+```bash
+python -m src.proyeccion_tactica --resultados "$SALIDA" --calibracion "$CALIB" \
+  --video "$VIDEO" --inicio-s 0 --fin-s "$FIN" --salida "$TRABAJO/tactica"
+open "$TRABAJO/tactica/tactica.mp4"
+```
+
+En `tactica/trayectorias.csv`, las columnas `x_m` e `y_m` sitúan cada
+detección sobre la pista. Para analizar posiciones en el hielo, filtra por
+`calibration_valid = 1` y `dentro_pista = 1`. En `tactica/distancia_A_B.csv`,
+las filas con `estado = ok` contienen la distancia en metros entre los dos
+patinadores seleccionados. [Detalles de calibración, seguimiento y selección de jugadores](docs/proyeccion_tactica.md).
