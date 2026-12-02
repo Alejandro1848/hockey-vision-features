@@ -436,17 +436,25 @@ python -m src.diagnostico
 
 ### 3. Procesar un clip y extraer sus variables
 
-Coloca un video en `videos/entrada/` y ajusta `VIDEO` a su nombre. Ejecuta el
-bloque en una misma terminal. Cada prueba crea una carpeta nueva bajo
-`resultados/`. Para analizar el video completo, quita `--max-frames 30`.
+Desde la raíz del proyecto y con el entorno activado, ejecuta el bloque completo
+en una misma terminal. El ejemplo usa `videos/entrada/videoplayback.mp4`. Si
+tienes otro video, cambia solo `VIDEO`. Al empezar verás la ruta de la carpeta
+de esta prueba, como `./resultados/prueba-A1B2C3`. Para procesar el video
+completo, quita `--max-frames 30`.
 
 ```bash
-VIDEO="videos/entrada/hockey_test_01.mp4"
+VIDEO="videos/entrada/videoplayback.mp4"
 mkdir -p resultados
-SALIDA=$(mktemp -d resultados/prueba-XXXXXX)
-python -m src.inferencia --input "$VIDEO" --output "$SALIDA" --device auto --max-frames 30
-python scripts/generar_features.py --results "$SALIDA"
+SALIDA=$(mktemp -d ./resultados/prueba-XXXXXX)
 echo "$SALIDA"
+python -m src.inferencia --input "$VIDEO" --output "$SALIDA" --device auto --max-frames 30
+```
+
+Cuando termine la inferencia, genera las tablas en esa misma terminal para
+usar la carpeta que acabas de crear.
+
+```bash
+python scripts/generar_features.py --results "$SALIDA"
 ```
 
 ### 4. Revisar lo que detectó el modelo
@@ -472,11 +480,13 @@ Para comprobar la instalación con videos sintéticos, ejecuta `python -m pytest
 
 La homografía usa marcas conocidas del hielo para convertir posiciones de la
 imagen en coordenadas sobre la pista. Este ejemplo proyecta los primeros tres
-segundos. Empieza con una carpeta nueva para guardar la calibración y el video táctico.
+segundos. Ejecuta primero este bloque y continúa en esa misma terminal para
+guardar la calibración y el video táctico en la carpeta indicada.
 
 ```bash
 mkdir -p resultados
-TRABAJO=$(mktemp -d resultados/homografia-XXXXXX)
+TRABAJO=$(mktemp -d ./resultados/homografia-XXXXXX)
+echo "$TRABAJO"
 FIN=3
 ```
 
@@ -495,8 +505,11 @@ a la verificación. Si solo tienes el video original, genera las detecciones de
 sus primeros tres segundos (180 fotogramas a 59.94 FPS).
 
 ```bash
-SALIDA="$TRABAJO/detecciones"
-python -m src.inferencia --input "$VIDEO" --output "$SALIDA" --max-frames 180 --no-save-video
+VIDEO="videos/entrada/videoplayback.mp4"
+mkdir -p resultados
+SALIDA=$(mktemp -d ./resultados/detecciones-XXXXXX)
+echo "$SALIDA"
+python -m src.inferencia --input "$VIDEO" --output "$SALIDA" --device auto --max-frames 180 --no-save-video
 ```
 
 **Si usas tu propio video**, conserva `VIDEO` y `SALIDA` del paso 3. Elige un
