@@ -4,9 +4,9 @@ import numpy as np
 import pytest
 import torch
 from ultralytics.engine.results import Results
-from src.configuracion import Config
-from src.exportacion import discard_invalid_boxes
-from src.inferencia import process_video
+from src.configuration import Config
+from src.export import discard_invalid_boxes
+from src.inference import process_video
 
 
 @pytest.mark.parametrize("invalid", [
@@ -42,6 +42,6 @@ def test_pipeline_uses_same_filtered_boxes_for_video_csv_and_metrics(make_video,
     assert report["detections_by_class"]["Faceoff Dots"] == 0
     assert report["detections_by_class"]["Players"] == 7
     assert plotted == [1] * 7
-    with (output / "detecciones.csv").open() as handle:
+    with (output / "detections.csv").open() as handle:
         rows = list(csv.DictReader(handle))
     assert len(rows) == 7 and all(row["class_name"] == "Players" for row in rows)

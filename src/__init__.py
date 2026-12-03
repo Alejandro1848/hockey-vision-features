@@ -1,4 +1,4 @@
-"""Inferencia local HockeyAI. Todas las cachés permanecen en el proyecto."""
+"""Local HockeyAI inference with project-scoped caches."""
 import os
 from pathlib import Path
 

@@ -1,4 +1,4 @@
-"""CSV incremental y JSON estricto; ninguna detección se acumula en RAM."""
+"""Stream detections to CSV and write strict JSON."""
 import csv
 import json
 import math
@@ -10,7 +10,7 @@ COLUMNS = ["video", "frame_id", "timestamp_seconds", "class_id", "class_name", "
 
 
 def discard_invalid_boxes(result) -> dict[str, int]:
-    """Retira cajas sin área o no finitas antes de dibujar, exportar y contar."""
+    """Drop nonfinite and zero-area boxes before rendering, exporting and counting."""
     import torch
     if result.boxes is None:
         return {}
@@ -30,7 +30,7 @@ def discard_invalid_boxes(result) -> dict[str, int]:
 def detection_rows(result, video: str, frame_id: int, timestamp: float):
     if result.boxes is None:
         return
-    # Una única transferencia de cajas por fotograma a CPU.
+    # Transfer the boxes to CPU once per frame.
     for x1, y1, x2, y2, confidence, class_value in result.boxes.data.cpu().tolist():
         class_id = int(class_value)
         yield dict(zip(COLUMNS, [video, frame_id, timestamp, class_id, result.names[class_id], confidence,

@@ -3,12 +3,12 @@ import json
 import importlib
 from pathlib import Path
 import pytest
-from src.configuracion import Config
-from src.exportacion import COLUMNS, save_json
-from src.inferencia import process_video
-from src.inferencia_batch import inspect_inputs, process_batch
-from src.metricas import processing_fps
-from src.procesamiento_video import discover_videos, validate_video
+from src.configuration import Config
+from src.export import COLUMNS, save_json
+from src.inference import process_video
+from src.batch_inference import inspect_inputs, process_batch
+from src.metrics import processing_fps
+from src.video_io import discover_videos, validate_video
 from tests.conftest import FakeDetector
 
 
@@ -25,22 +25,22 @@ def test_invalid_config(params):
 
 
 def test_device_fallback_and_explicit_failure(monkeypatch):
-    from src import modelo
-    monkeypatch.setattr(modelo, "probe_mps", lambda: {"tensor_ok": False})
-    device, warnings = modelo.select_device("auto")
+    from src import model
+    monkeypatch.setattr(model, "probe_mps", lambda: {"tensor_ok": False})
+    device, warnings = model.select_device("auto")
     assert device == "cpu" and warnings
     with pytest.raises(RuntimeError, match="MPS"):
-        modelo.select_device("mps")
-    assert modelo.select_device("cpu") == ("cpu", [])
-    monkeypatch.setattr(modelo, "probe_mps", lambda: {"tensor_ok": True})
-    assert modelo.select_device("auto") == ("mps", [])
+        model.select_device("mps")
+    assert model.select_device("cpu") == ("cpu", [])
+    monkeypatch.setattr(model, "probe_mps", lambda: {"tensor_ok": True})
+    assert model.select_device("auto") == ("mps", [])
     with pytest.raises(ValueError):
-        modelo.select_device("cuda")
+        model.select_device("cuda")
 
 
 def test_mps_tensor_failure_auto(monkeypatch):
     import torch
-    from src.modelo import probe_mps
+    from src.model import probe_mps
     monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
     def fail(*args, **kwargs):
         raise RuntimeError("test tensor failure")
@@ -66,7 +66,7 @@ def test_invalid_paths(tmp_path):
         validate_video(bad)
     wrong = tmp_path / "input.txt"
     wrong.write_text("text")
-    with pytest.raises(ValueError, match="Extensión"):
+    with pytest.raises(ValueError, match="Unsupported extension"):
         validate_video(wrong)
     with pytest.raises(FileNotFoundError):
         discover_videos(tmp_path / "missing_dir")
@@ -76,16 +76,16 @@ def test_stride_timestamps_csv_json_and_video(make_video, tmp_path, fake_detecto
     path = make_video()
     output = tmp_path / "out"
     report = process_video(path, output, Config(stride=2), fake_detector)
-    rows = list(csv.DictReader((output / "detecciones.csv").open()))
+    rows = list(csv.DictReader((output / "detections.csv").open()))
     assert list(rows[0]) == COLUMNS
     assert [int(row["frame_id"]) for row in rows] == [0, 2, 4, 6]
     assert [float(row["timestamp_seconds"]) for row in rows] == pytest.approx([0, .2, .4, .6])
     assert float(rows[0]["center_x"]) == 20 and float(rows[0]["width"]) == 20
     assert float(rows[0]["center_y"]) == 26 and float(rows[0]["height"]) == 28
-    saved = json.loads((output / "metricas.json").read_text())
+    saved = json.loads((output / "metrics.json").read_text())
     assert saved["processed_frames"] == 4 and saved["detections_by_class"]["Players"] == 4
     assert saved["source_fps"] == 10 and saved["effective_fps"] > 0
-    encoded = validate_video(output / "video_anotado.mp4", full=True)
+    encoded = validate_video(output / "annotated_video.mp4", full=True)
     assert encoded["total_frames"] == 4 and encoded["source_fps"] == pytest.approx(5)
     assert encoded["resolution"] == [96, 64]
     assert report["status"] == "completed"
@@ -118,21 +118,21 @@ def test_failure_finalizes_outputs(make_video, tmp_path, fake_detector, monkeypa
     output = tmp_path / "out"
     with pytest.raises(type(exception)):
         process_video(make_video(), output, Config(save_video=False), fake_detector)
-    report = json.loads((output / "metricas.json").read_text())
+    report = json.loads((output / "metrics.json").read_text())
     assert report["status"] == status and report["errors"]
     assert report["processed_frames"] == 0
-    assert (output / "detecciones.csv").read_text().startswith("video,")
+    assert (output / "detections.csv").read_text().startswith("video,")
 
 
 def test_json_strict(tmp_path):
     path = tmp_path / "report.json"
-    save_json(path, {"unicode": "árbitro", "fps": 12.3})
-    assert json.loads(path.read_text())["unicode"] == "árbitro"
+    save_json(path, {"unicode": "referee", "fps": 12.3})
+    assert json.loads(path.read_text())["unicode"] == "referee"
     assert processing_fps(20, 2) == 10 and processing_fps(0, 0) == 0
 
 
 def test_batch_continues_and_normalizes(make_video, tmp_path, monkeypatch):
-    from src import inferencia_batch as batch
+    from src import batch_inference as batch
     for name in ["a.mp4", "b.mp4", "c.mp4"]:
         make_video(name)
     (tmp_path / "broken.mp4").write_bytes(b"broken")
@@ -141,14 +141,14 @@ def test_batch_continues_and_normalizes(make_video, tmp_path, monkeypatch):
     reports = process_batch(tmp_path, tmp_path / "results", Config(save_video=False), min_videos=3)
     assert len(reports) == 4
     assert sum(r["status"] == "completed" for r in reports) == 3
-    rows = list(csv.DictReader((tmp_path / "results" / "comparativa.csv").open()))
+    rows = list(csv.DictReader((tmp_path / "results" / "comparison.csv").open()))
     assert float(rows[0]["per_100_frames_Players"]) == 100
-    assert (tmp_path / "results" / "comparativa.md").exists()
+    assert (tmp_path / "results" / "comparison.md").exists()
     assert any(r["status"] == "failed_validation" for r in reports)
 
 
 def test_batch_continues_prediction_error(make_video, tmp_path, monkeypatch):
-    from src import inferencia_batch as batch
+    from src import batch_inference as batch
     make_video("a.mp4")
     make_video("b.mp4")
     class FailingOnce(FakeDetector):
@@ -167,55 +167,55 @@ def test_batch_continues_prediction_error(make_video, tmp_path, monkeypatch):
 def test_list_only_and_minimum(make_video, tmp_path):
     make_video()
     assert inspect_inputs(tmp_path)[0]["valid"]
-    with pytest.raises(ValueError, match="3 videos"):
+    with pytest.raises(ValueError, match="3 valid videos"):
         process_batch(tmp_path, tmp_path / "out", Config(), min_videos=3)
     assert not (tmp_path / "out").exists()
 
 
 def test_weight_integrity_and_provenance(tmp_path, monkeypatch):
-    from src import modelo
+    from src import model
     path = tmp_path / "weights.pt"
-    monkeypatch.setattr(modelo, "WEIGHTS", path)
+    monkeypatch.setattr(model, "WEIGHTS", path)
     with pytest.raises(FileNotFoundError):
-        modelo.verify_weights()
+        model.verify_weights()
     path.write_bytes(b"test-only-checkpoint")
-    manifest = {"repo_id": modelo.REPO, "filename": modelo.FILENAME, "size_bytes": path.stat().st_size,
-                "sha256": modelo.sha256(path)}
+    manifest = {"repo_id": model.REPO, "filename": model.FILENAME, "size_bytes": path.stat().st_size,
+                "sha256": model.sha256(path)}
     path.with_suffix(".json").write_text(json.dumps(manifest))
-    assert modelo.verify_weights() == manifest
+    assert model.verify_weights() == manifest
     path.write_bytes(b"corrupt")
-    with pytest.raises(ValueError, match="Integridad"):
-        modelo.verify_weights()
+    with pytest.raises(ValueError, match="integrity"):
+        model.verify_weights()
 
 
 def test_official_download_only_one_file(tmp_path, monkeypatch):
     from types import SimpleNamespace
     import huggingface_hub
-    from src import modelo
+    from src import model
     original = tmp_path / "cached.pt"
     original.write_bytes(b"official-source-test-only")
-    weights = tmp_path / "models" / modelo.FILENAME
-    monkeypatch.setattr(modelo, "WEIGHTS", weights)
+    weights = tmp_path / "models" / model.FILENAME
+    monkeypatch.setattr(model, "WEIGHTS", weights)
     calls = []
-    entry = SimpleNamespace(rfilename=modelo.FILENAME, size=original.stat().st_size,
-                            lfs=SimpleNamespace(sha256=modelo.sha256(original)))
+    entry = SimpleNamespace(rfilename=model.FILENAME, size=original.stat().st_size,
+                            lfs=SimpleNamespace(sha256=model.sha256(original)))
     class API:
         def model_info(self, repo, **kwargs):
-            assert repo == modelo.REPO and kwargs["revision"] == modelo.REVISION
-            return SimpleNamespace(sha=modelo.REVISION, siblings=[entry])
+            assert repo == model.REPO and kwargs["revision"] == model.REVISION
+            return SimpleNamespace(sha=model.REVISION, siblings=[entry])
     def download(**kwargs):
         calls.append(kwargs)
         return str(original)
     monkeypatch.setattr(huggingface_hub, "HfApi", API)
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
-    manifest = modelo.download_weights()
+    manifest = model.download_weights()
     assert weights.read_bytes() == original.read_bytes()
-    assert calls == [{"repo_id": modelo.REPO, "filename": modelo.FILENAME, "revision": modelo.REVISION}]
-    assert modelo.download_weights() == manifest and len(calls) == 1
+    assert calls == [{"repo_id": model.REPO, "filename": model.FILENAME, "revision": model.REVISION}]
+    assert model.download_weights() == manifest and len(calls) == 1
 
 
 def test_gitkeep_allows_initial_batch_output(tmp_path):
-    from src.inferencia import reserve_output
+    from src.inference import reserve_output
     output = tmp_path / "results"
     output.mkdir()
     marker = output / ".gitkeep"
@@ -230,15 +230,15 @@ def test_zero_detections_keeps_csv_header(make_video, tmp_path, fake_detector, m
     output = tmp_path / "out"
     report = process_video(make_video(), output, Config(save_video=False), fake_detector)
     assert report["processed_frames"] == 7 and sum(report["detections_by_class"].values()) == 0
-    with (output / "detecciones.csv").open() as handle:
+    with (output / "detections.csv").open() as handle:
         reader = csv.DictReader(handle)
         assert reader.fieldnames == COLUMNS and list(reader) == []
 
 
 def test_nonmonotonic_pts_fallback(make_video, tmp_path, fake_detector, monkeypatch):
     import cv2
-    from src import inferencia
-    from src.procesamiento_video import open_video
+    from src import inference
+    from src.video_io import open_video
     path = make_video()
     class Capture:
         def __init__(self):
@@ -251,10 +251,10 @@ def test_nonmonotonic_pts_fallback(make_video, tmp_path, fake_detector, monkeypa
             return self.inner.getBackendName()
         def release(self):
             self.inner.release()
-    monkeypatch.setattr(inferencia, "open_video", lambda _: Capture())
+    monkeypatch.setattr(inference, "open_video", lambda _: Capture())
     output = tmp_path / "out"
     report = process_video(path, output, Config(stride=2, save_video=False), fake_detector)
-    rows = list(csv.DictReader((output / "detecciones.csv").open()))
+    rows = list(csv.DictReader((output / "detections.csv").open()))
     assert [float(row["timestamp_seconds"]) for row in rows] == pytest.approx([0, .2, .4, .6])
     assert any("PTS" in warning for warning in report["warnings"])
 
@@ -263,12 +263,12 @@ def test_duplicate_stems_rejected(make_video, tmp_path):
     import shutil
     first = make_video("same.mp4")
     shutil.copyfile(first, tmp_path / "same.mov")
-    with pytest.raises(ValueError, match="comparten nombre"):
+    with pytest.raises(ValueError, match="Duplicate input stems"):
         process_batch(tmp_path, tmp_path / "out", Config())
 
 
 def test_batch_stops_on_interrupt(make_video, tmp_path, monkeypatch):
-    from src import inferencia_batch as batch
+    from src import batch_inference as batch
     make_video("a.mp4")
     make_video("b.mp4")
     class Interrupting(FakeDetector):
@@ -279,5 +279,5 @@ def test_batch_stops_on_interrupt(make_video, tmp_path, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         process_batch(tmp_path, tmp_path / "results", Config(save_video=False, save_json=False))
     assert not (tmp_path / "results" / "b").exists()
-    report = json.loads((tmp_path / "results" / "ejecucion.json").read_text())
+    report = json.loads((tmp_path / "results" / "run.json").read_text())
     assert report["interrupted"]

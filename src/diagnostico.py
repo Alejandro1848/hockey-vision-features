@@ -1,31 +1,10 @@
-"""Inspección reproducible del entorno, sin videos reales."""
-import argparse
-import importlib.metadata
-import platform
-import shutil
-from pathlib import Path
-from src.modelo import probe_mps, verify_weights
-from src.exportacion import save_json
+"""Compatibility entry point for src.diagnostics."""
+if __package__ in {None, ""}:
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Comprueba Python, dependencias, MPS y pesos")
-    parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
-    packages = ["torch", "torchvision", "ultralytics", "opencv-python", "huggingface_hub", "numpy", "pandas", "pytest"]
-    report = {"python": platform.python_version(), "architecture": platform.machine(), "macos": platform.mac_ver()[0],
-              "dependencies": {name: importlib.metadata.version(name) for name in packages},
-              "mps": probe_mps(), "disk_free_bytes": shutil.disk_usage(Path.cwd()).free}
-    try:
-        report["model"] = verify_weights()
-    except (ValueError, FileNotFoundError) as exc:
-        report["model_error"] = str(exc)
-    import json
-    print(json.dumps(report, indent=2))
-    if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        save_json(args.output, report)
-    return 0 if "model" in report else 1
+from src.diagnostics import main
 
 
 if __name__ == "__main__":

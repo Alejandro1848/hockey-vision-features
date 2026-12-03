@@ -1,9 +1,9 @@
-"""Decodificación secuencial y validación sin modificar las entradas."""
+"""Decode and validate video files sequentially."""
 import math
 import shlex
 from pathlib import Path
 import cv2
-from src.configuracion import EXTENSIONS
+from src.configuration import EXTENSIONS
 
 
 def conversion_command(path: Path) -> str:
@@ -14,14 +14,14 @@ def conversion_command(path: Path) -> str:
 def open_video(path: Path):
     path = Path(path).resolve()
     if not path.is_file():
-        raise FileNotFoundError(f"No existe el video: {path}")
+        raise FileNotFoundError(f"Video does not exist: {path}")
     if path.suffix.lower() not in EXTENSIONS:
-        raise ValueError(f"Extensión no admitida: {path.suffix}")
+        raise ValueError(f"Unsupported extension: {path.suffix}")
     capture = cv2.VideoCapture(str(path))
     if not capture.isOpened():
         capture.release()
-        raise ValueError(f"OpenCV no puede abrir {path}; archivo dañado o códec no disponible. "
-                         f"Si tienes FFmpeg: {conversion_command(path)}")
+        raise ValueError(f"OpenCV could not open {path}. File damaged or codec unavailable. "
+                         f"FFmpeg conversion: {conversion_command(path)}")
     return capture
 
 
@@ -32,8 +32,8 @@ def metadata(capture, path: Path) -> dict:
     raw_total = capture.get(cv2.CAP_PROP_FRAME_COUNT)
     total = int(raw_total) if math.isfinite(raw_total) and raw_total > 0 else None
     if width <= 0 or height <= 0 or not math.isfinite(fps) or fps <= 0:
-        raise ValueError(f"Metadatos inválidos en {path}; no se inventarán FPS ni resolución. "
-                         f"Conversión sugerida: {conversion_command(path)}")
+        raise ValueError(f"Invalid video metadata for {path}. Check source FPS and resolution. "
+                         f"Suggested conversion: {conversion_command(path)}")
     fourcc = int(capture.get(cv2.CAP_PROP_FOURCC))
     codec = "".join(chr((fourcc >> (8 * i)) & 0xFF) for i in range(4)).strip("\x00") or None
     return {"video": path.name, "input_path": str(path.resolve()), "resolution": [width, height],
@@ -51,14 +51,14 @@ def validate_video(path: Path, full: bool = False) -> dict:
             if not ok:
                 break
             if frame is None or frame.size == 0:
-                raise ValueError(f"Fotograma vacío en {path}")
+                raise ValueError(f"Empty frame in {path}")
             count += 1
             if not full:
                 break
         if not count:
-            raise ValueError(f"No se decodifica ningún fotograma: {path}. {conversion_command(path)}")
+            raise ValueError(f"Could not decode any frames: {path}. {conversion_command(path)}")
         if full and report["total_frames"] and count < report["total_frames"]:
-            raise ValueError(f"Decodificación incompleta: {count}/{report['total_frames']}. {conversion_command(path)}")
+            raise ValueError(f"Incomplete decoding: {count}/{report['total_frames']}. {conversion_command(path)}")
         report["validated_frames"] = count
         report["validation"] = "full" if full else "first_frame"
         return report
@@ -68,16 +68,16 @@ def validate_video(path: Path, full: bool = False) -> dict:
 
 def discover_videos(directory: Path) -> list[Path]:
     if not directory.is_dir():
-        raise FileNotFoundError(f"No existe la carpeta de entrada: {directory}")
+        raise FileNotFoundError(f"Input directory does not exist: {directory}")
     return sorted(path for path in directory.iterdir() if path.is_file() and path.suffix.lower() in EXTENSIONS)
 
 
 def create_writer(path: Path, fps: float, resolution: list[int]):
     width, height = resolution
     if width % 2 or height % 2:
-        raise ValueError("El codificador MP4 requiere dimensiones pares; usa --no-save-video o convierte una copia.")
+        raise ValueError("The MP4 encoder needs even dimensions. Use --no-save-video or convert a copy.")
     writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
     if not writer.isOpened():
         writer.release()
-        raise RuntimeError("No se puede crear MP4 con mp4v. Usa --no-save-video y revisa los códecs de OpenCV.")
+        raise RuntimeError("Could not create an mp4v video. Use --no-save-video or check the OpenCV codecs.")
     return writer
