@@ -533,27 +533,27 @@ python -m src.calibracion_pista extraer --video "$VIDEO" --frame "$FOTOGRAMA" --
 python -m src.calibracion_pista marcar --video "$VIDEO" --frame "$FOTOGRAMA" --calibracion "$CALIB"
 ```
 
-In the marking window, press **n** (next) or **p** (previous) until the bottom
-bar shows the landmark you want and `uso=ajuste` (use for fitting).
+In the **Rink calibration** window, press **n** (next) or **p** (previous) until
+the bottom bar shows the landmark you want and `Use: fit`.
 **Check the name before each click.** Left-click the corresponding spot on the
 ice, then use **n** or **p** to select the next name. Clicking again with the
 same name selected moves that landmark.
 
 ![Frame 0 of the sample clip. Four numbered rings locate the two lines at the far boards, the near edge of the center circle and the far right neutral-zone faceoff spot.](docs/images/frame-0-rink-landmarks.jpg)
 
-| Menu number | Exact name in the marking window | Sample click (u, v) in the original 1920 × 1080 frame | Where to click |
+| Menu | Landmark on screen | Saved JSON key (`marca`) | Where to click in the original 1920 × 1080 frame |
 |---|---|---|---|
-| 4 | `azul_der_banda_lejano` | (1358, 507) | Follow the right blue line to the far boards. Click the middle of the line where it meets the bottom of the yellow strip. |
-| 8 | `circulo_central_linea_central_cercano` | (965, 848) | Where the red center line crosses the near edge of the center circle, beside the skates of white jersey 53. |
-| 19 | `linea_central_banda_lejano` | (962, 510) | Follow the red center line to the far boards. Click where it meets the ice at the base of the boards. |
-| 29 | `punto_neutral_der_lejano` | (1369, 562) | The faint red faceoff spot just to the right of the far skater in white. Click the center of the painted dot. |
+| 4 | Right blue line at far boards | `azul_der_banda_lejano` | (1358, 507) · Follow the right blue line to the bottom of the yellow strip on the far boards. |
+| 8 | Near edge of center circle | `circulo_central_linea_central_cercano` | (965, 848) · Where the red center line crosses the near edge of the center circle, beside the skates of white jersey 53. |
+| 19 | Center line at far boards | `linea_central_banda_lejano` | (962, 510) · Where the red center line meets the ice at the base of the far boards. |
+| 29 | Far right neutral-zone faceoff spot | `punto_neutral_der_lejano` | (1369, 562) · The center of the faint red faceoff dot just to the right of the far skater in white. |
 
 For another video, choose visible landmarks from the menu that match that
 rink. Spread the four fitting points across the width and depth of the view,
 with no three on one straight line. If a player obscures the dot shown as 29,
 choose another identifiable mark or a clearer frame from the same shot.
 If you can identify a fifth mark, select its name and press **r** until the bar
-shows `reserva`. Click it to keep it as an independent accuracy check.
+shows `Use: check`. Click it to keep it as an independent accuracy check.
 Press **s** to save, look for `Guardado:` and the file path in the terminal,
 then press **q** to exit. After a camera cut, repeat `marcar` on a frame from
 the new shot using the same calibration file.
@@ -570,13 +570,13 @@ open "$TRABAJO/verificacion"
 
 Open the `plantilla_frame_*.jpg` for your frame. Look along the blue lines
 and around the center circle, including stretches away from your clicks.
-The two overlays below use the same four pixel coordinates. In the left panel,
-the click by the far right blue line was saved as `apice_area_der` (the tip of
-the right goal crease), and the projected rink cuts across center ice. In the
-right panel, correcting the four names brings the center line and blue lines
+The two overlays below use the same four pixel coordinates. In the upper panel,
+the point at the far right blue line is labeled **Tip of right goal crease**,
+and the projected rink cuts across center ice. In the lower panel, correcting
+the four names brings the center line and blue lines
 closer to the painted markings. A gap is still visible along the center circle.
 
-![Side-by-side overlays for frame 0. Incorrect names put a goal crease over center ice. With the four corrected names, the center line and blue lines follow the rink more closely.](docs/images/frame-0-rink-overlays.jpg)
+![Two overlays for frame 0 with English landmark labels. Incorrect names in the upper panel put a goal crease over center ice. The corrected names in the lower panel bring the overlay closer to the painted lines.](docs/images/frame-0-rink-overlays.jpg)
 
 With four fitting points, even the incorrect labels in this example give a
 fitting error of `0.000 m`. Use the overlay and the error reported for any
