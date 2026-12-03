@@ -548,15 +548,27 @@ same name selected moves that landmark.
 | 19 | Center line at far boards | `linea_central_banda_lejano` | (962, 510) · Where the red center line meets the ice at the base of the far boards. |
 | 29 | Far right neutral-zone faceoff spot | `punto_neutral_der_lejano` | (1369, 562) · The center of the faint red faceoff dot just to the right of the far skater in white. |
 
-For another video, choose visible landmarks from the menu that match that
-rink. Spread the four fitting points across the width and depth of the view,
-with no three on one straight line. If a player obscures the dot shown as 29,
-choose another identifiable mark or a clearer frame from the same shot.
-If you can identify a fifth mark, select its name and press **r** until the bar
-shows `Use: check`. Click it to keep it as an independent accuracy check.
+> [!IMPORTANT]
+> **How many landmarks per frame?** Four clearly identifiable points are enough
+> to fit the homography. Spread them across the width and depth of the visible
+> ice, with no three of the four on one straight line. If you see a fifth clear
+> landmark, ideally away from the first four, select its name and press **r**
+> until the bar shows `Use: check`. Clicking it gives you an independent check
+> of the fit. With six clear landmarks, you can use five for fitting and one
+> for checking. If a mark such as 29 is hidden or blurry, choose another one.
+>
+> **How often should I mark a frame?** Start with one clear frame per camera
+> shot. The software follows camera motion to carry the calibration to nearby
+> frames within that shot. If the overlay drifts off the painted lines during
+> a pan or zoom, mark another frame in that stretch. After a camera cut,
+> repeat `marcar` on a clear frame in the new shot using the same `CALIB` file.
+>
+> **For the three-second example**, start with frame 0. Check the center circle
+> and blue lines at the beginning, middle and end of `tactica.mp4`. If they
+> stay aligned throughout the shot, one calibrated frame is sufficient.
+
 Press **s** to save, look for `Guardado:` and the file path in the terminal,
-then press **q** to exit. After a camera cut, repeat `marcar` on a frame from
-the new shot using the same calibration file.
+then press **q** to exit.
 
 #### Check the saved calibration
 
