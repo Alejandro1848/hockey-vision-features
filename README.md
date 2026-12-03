@@ -476,12 +476,14 @@ head -n 2 "$SALIDA/features/resumen_video.csv"
 
 Para comprobar la instalación con videos sintéticos, ejecuta `python -m pytest -q`.
 
-### 5. Pasar de píxeles a metros con una homografía
+<a id="5-pasar-de-píxeles-a-metros-con-una-homografía"></a>
 
-La homografía usa marcas conocidas del hielo para convertir posiciones de la
-imagen en coordenadas sobre la pista. Este ejemplo proyecta los primeros tres
-segundos. Ejecuta primero este bloque y continúa en esa misma terminal para
-guardar la calibración y el video táctico en la carpeta indicada.
+### 5. Calibrate the rink and project positions in meters
+
+A homography maps a pixel on the ice to a position on the rink. This example
+projects the first three seconds of a clip. Run the following commands from
+the repository root with the virtual environment active. Keep the same
+terminal open so the commands share the video, calibration and output paths.
 
 ```bash
 mkdir -p resultados
@@ -490,9 +492,11 @@ echo "$TRABAJO"
 FIN=3
 ```
 
-**Si tienes el clip de ejemplo**, usa la calibración que ya
-incluye el repositorio. Corresponde a los primeros 15 segundos de ese video
-original de 1920 × 1080. El video y sus detecciones se guardan localmente.
+#### Use the sample clip
+
+If you have the original 1920 × 1080 `videoplayback.mp4`, the repository
+includes a calibration for its first 15 seconds. The video and detections are
+stored locally.
 
 ```bash
 VIDEO="videos/entrada/videoplayback.mp4"
@@ -500,9 +504,10 @@ SALIDA="resultados/videoplayback_640"
 CALIB="calibraciones/videoplayback_0_15s.json"
 ```
 
-Si ya tienes `detecciones.csv` y `metricas.json` en esa carpeta, pasa directamente
-a la verificación. Si solo tienes el video original, genera las detecciones de
-sus primeros tres segundos (180 fotogramas a 59.94 FPS).
+If that output folder already contains `detecciones.csv` and `metricas.json`
+covering the first three seconds, go to [Check the saved calibration](#check-the-saved-calibration).
+If you only have the video, generate detections for those three seconds
+(180 frames at 59.94 FPS).
 
 ```bash
 VIDEO="videos/entrada/videoplayback.mp4"
@@ -512,11 +517,14 @@ echo "$SALIDA"
 python -m src.inferencia --input "$VIDEO" --output "$SALIDA" --device auto --max-frames 180 --no-save-video
 ```
 
-**Si usas tu propio video**, conserva `VIDEO` y `SALIDA` del paso 3. Elige un
-tramo con marcas visibles y al menos dos patinadores. Para probar los primeros
-tres segundos, el video y las detecciones deben cubrir ese intervalo. Si solo
-procesaste 30 fotogramas, repite el paso 3 en una salida nueva quitando
-`--max-frames 30`. Elige un fotograma de ese tramo que muestre bien las marcas.
+#### Mark a frame yourself
+
+For your own clip, use the `VIDEO` and `SALIDA` from step 3. Choose an interval
+with visible rink markings and at least two skaters for the distance calculation.
+If your detections cover only 30 frames, repeat step 3 in a new output folder
+without `--max-frames 30` to cover the interval. Set `FOTOGRAMA` to a frame in
+that interval where you can see the markings. To practice on the sample clip,
+use frame 0 and save your clicks in the new calibration file below.
 
 ```bash
 CALIB="$TRABAJO/calibracion.json"
@@ -525,23 +533,62 @@ python -m src.calibracion_pista extraer --video "$VIDEO" --frame "$FOTOGRAMA" --
 python -m src.calibracion_pista marcar --video "$VIDEO" --frame "$FOTOGRAMA" --calibracion "$CALIB"
 ```
 
-En la ventana de marcado, usa `n` y `p` para elegir una marca por nombre y haz
-clic en su posición sobre el hielo. Empieza con cuatro puntos de ajuste repartidos
-por la pista, de modo que ninguna terna quede en línea recta. Si
-ves otra marca, pulsa `r` antes del clic para reservarla como comprobación
-independiente. Guarda con `s` y sal con `q`. Si cambia la toma, repite `marcar`
-con otro fotograma de la nueva toma y el mismo archivo `CALIB`.
+In the marking window, press **n** (next) or **p** (previous) until the bottom
+bar shows the landmark you want and `uso=ajuste` (use for fitting).
+**Check the name before each click.** Left-click the corresponding spot on the
+ice, then use **n** or **p** to select the next name. Clicking again with the
+same name selected moves that landmark.
 
-**Verifica y proyecta** con cualquiera de las dos calibraciones. Primero
-comprueba en las imágenes `plantilla_frame_*.jpg` que las líneas dibujadas
-coincidan con las del hielo. La terminal también muestra el error en metros de
-las marcas de reserva. Si observas un desplazamiento, corrige las marcas antes
-de interpretar las distancias.
+![Frame 0 of the sample clip. Four numbered rings locate the two lines at the far boards, the near edge of the center circle and the far right neutral-zone faceoff spot.](docs/images/frame-0-rink-landmarks.jpg)
+
+| Menu number | Exact name in the marking window | Sample click (u, v) in the original 1920 × 1080 frame | Where to click |
+|---|---|---|---|
+| 4 | `azul_der_banda_lejano` | (1358, 507) | Follow the right blue line to the far boards. Click the middle of the line where it meets the bottom of the yellow strip. |
+| 8 | `circulo_central_linea_central_cercano` | (965, 848) | Where the red center line crosses the near edge of the center circle, beside the skates of white jersey 53. |
+| 19 | `linea_central_banda_lejano` | (962, 510) | Follow the red center line to the far boards. Click where it meets the ice at the base of the boards. |
+| 29 | `punto_neutral_der_lejano` | (1369, 562) | The faint red faceoff spot just to the right of the far skater in white. Click the center of the painted dot. |
+
+For another video, choose visible landmarks from the menu that match that
+rink. Spread the four fitting points across the width and depth of the view,
+with no three on one straight line. If a player obscures the dot shown as 29,
+choose another identifiable mark or a clearer frame from the same shot.
+If you can identify a fifth mark, select its name and press **r** until the bar
+shows `reserva`. Click it to keep it as an independent accuracy check.
+Press **s** to save, look for `Guardado:` and the file path in the terminal,
+then press **q** to exit. After a camera cut, repeat `marcar` on a frame from
+the new shot using the same calibration file.
+
+#### Check the saved calibration
+
+Inspect the saved names and pixel coordinates, then generate the rink overlay.
 
 ```bash
+python -m json.tool "$CALIB"
 python -m src.calibracion_pista verificar --calibracion "$CALIB" --salida "$TRABAJO/verificacion"
 open "$TRABAJO/verificacion"
 ```
+
+Open the `plantilla_frame_*.jpg` for your frame. Look along the blue lines
+and around the center circle, including stretches away from your clicks.
+The two overlays below use the same four pixel coordinates. In the left panel,
+the click by the far right blue line was saved as `apice_area_der` (the tip of
+the right goal crease), and the projected rink cuts across center ice. In the
+right panel, correcting the four names brings the center line and blue lines
+closer to the painted markings. A gap is still visible along the center circle.
+
+![Side-by-side overlays for frame 0. Incorrect names put a goal crease over center ice. With the four corrected names, the center line and blue lines follow the rink more closely.](docs/images/frame-0-rink-overlays.jpg)
+
+With four fitting points, even the incorrect labels in this example give a
+fitting error of `0.000 m`. Use the overlay and the error reported for any
+reserved mark to judge alignment. If the clicks look right but the names are
+wrong, copy the JSON, correct the affected `marca` entries, and keep their
+`u` and `v` coordinates. For example, change the label at (1369, 562) from
+`punto_zona_der_lejano` to `punto_neutral_der_lejano`.
+Set `CALIB` to the corrected copy and run `verificar` again.
+If a click itself is misplaced, reopen `marcar` on that frame, select the
+landmark by name, click its position again and save.
+
+#### Project the trajectories
 
 ```bash
 python -m src.proyeccion_tactica --resultados "$SALIDA" --calibracion "$CALIB" \
@@ -549,8 +596,7 @@ python -m src.proyeccion_tactica --resultados "$SALIDA" --calibracion "$CALIB" \
 open "$TRABAJO/tactica/tactica.mp4"
 ```
 
-En `tactica/trayectorias.csv`, las columnas `x_m` e `y_m` sitúan cada
-detección sobre la pista. Para analizar posiciones en el hielo, filtra por
-`calibration_valid = 1` y `dentro_pista = 1`. En `tactica/distancia_A_B.csv`,
-las filas con `estado = ok` contienen la distancia en metros entre los dos
-patinadores seleccionados. [Detalles de calibración, seguimiento y selección de jugadores](docs/proyeccion_tactica.md).
+In `tactica/trayectorias.csv`, use `x_m` and `y_m` for rows with
+`calibration_valid = 1` and `dentro_pista = 1` to locate detections on the
+ice. In `tactica/distancia_A_B.csv`, rows with `estado = ok` give the distance
+in meters between the two selected skaters. [Calibration, tracking and player selection details (Spanish)](docs/proyeccion_tactica.md).
