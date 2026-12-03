@@ -1,4 +1,4 @@
-"""Fixtures temporales sintéticas: nunca se escriben en videos/entrada."""
+"""Synthetic test fixtures in temporary directories."""
 from pathlib import Path
 from types import SimpleNamespace
 import cv2
@@ -18,7 +18,7 @@ def make_video(tmp_path):
     def make(name="synthetic.mp4", frames=7, fps=10.0):
         path = tmp_path / name
         writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (96, 64))
-        assert writer.isOpened(), "El entorno no puede codificar el video sintético."
+        assert writer.isOpened(), "The test environment could not encode the synthetic video."
         try:
             for index in range(frames):
                 writer.write(np.full((64, 96, 3), index * 20, dtype=np.uint8))

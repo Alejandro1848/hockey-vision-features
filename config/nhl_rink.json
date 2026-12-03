@@ -1,0 +1,94 @@
+{
+  "name": "Regulation NHL rink",
+  "input_unit": "feet",
+  "source": "NHL Official Rules 2024–2025, Rule 1 (Rink), sections 1.2, 1.5, 1.7 and 1.9, consulted on 2026-11-25 (media.nhl.com/site/asset/public/ext/2024-25/2024-25Rules.pdf).",
+  "axes": {
+    "origin": "Center ice faceoff spot",
+    "x": "Lengthwise, positive toward the right end in the main TV camera view",
+    "y": "Across the rink, positive toward the far boards and negative toward the camera",
+    "output_unit": "Meters (1 foot = 0.3048 m)"
+  },
+  "dimensions": {
+    "length": {
+      "value": 200,
+      "state": "verified",
+      "rule": "1.2"
+    },
+    "width": {
+      "value": 85,
+      "state": "verified",
+      "rule": "1.2"
+    },
+    "corner_radius": {
+      "value": 28,
+      "state": "verified",
+      "rule": "1.2"
+    },
+    "goal_line_from_end": {
+      "value": 11,
+      "state": "verified",
+      "rule": "1.5",
+      "note": "Center of the two-inch goal line."
+    },
+    "blue_line_from_center": {
+      "value": 25.0,
+      "state": "assumed",
+      "rule": "1.5",
+      "note": "Rule 1.5 places the blue line 64 feet from the goal line. The point of measurement on the 12-inch blue line is ambiguous. The model takes the midpoint of 24.5 and 25.5 feet from center. Uncertainty ±0.5 ft (±0.15 m)."
+    },
+    "blue_line_width": {
+      "value": 1.0,
+      "state": "verified",
+      "rule": "1.5"
+    },
+    "center_line_width": {
+      "value": 1.0,
+      "state": "verified",
+      "rule": "1.5"
+    },
+    "circle_radius": {
+      "value": 15,
+      "state": "verified",
+      "rule": "1.9"
+    },
+    "zone_spot_from_goal_line": {
+      "value": 20,
+      "state": "verified",
+      "rule": "1.9"
+    },
+    "faceoff_spot_from_axis": {
+      "value": 22,
+      "state": "verified",
+      "rule": "1.9",
+      "note": "End-zone spots lie 22 feet to either side. Neutral-zone spots are 44 feet apart."
+    },
+    "neutral_spots_from_center": {
+      "value": 20.0,
+      "state": "assumed",
+      "rule": "1.9",
+      "note": "Rule 1.9 places the neutral spots five feet from the blue line. The line edges used for measurement are unspecified. A blue line 25 feet from center gives a spot 20 feet from center. Approximate uncertainty ±1 ft (±0.3 m)."
+    },
+    "crease_radius": {
+      "value": 6,
+      "state": "verified",
+      "rule": "1.7"
+    },
+    "hash_spacing": {
+      "value": 5.583,
+      "state": "verified",
+      "rule": "1.9",
+      "note": "5 feet 7 inches between the two marks on each side of a faceoff circle."
+    },
+    "hash_length": {
+      "value": 2,
+      "state": "verified",
+      "rule": "1.9"
+    },
+    "post_from_axis": {
+      "value": 3.1,
+      "state": "assumed",
+      "rule": "2 (unverified in the original review)",
+      "note": "The six-foot goal opening is measured between the inside faces. The post center adds a radius of about 1.2 inches. Estimated uncertainty ±0.05 m."
+    }
+  }
+}

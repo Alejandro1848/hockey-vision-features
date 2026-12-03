@@ -1,4 +1,4 @@
-# Entornos, herramientas y cachés locales
+# Local environments, tools and caches
 .venv/
 .tools/
 .cache/
@@ -10,12 +10,14 @@ __pycache__/
 htmlcov/
 .DS_Store
 
-# Pesos descargados y videos de entrada o exportados
+# Downloaded weights, input videos and video exports
 /models/*
 !/models/.gitkeep
 *.pt
 *.pth
 *.onnx
+/videos/input/*
+!/videos/input/.gitkeep
 /videos/entrada/*
 !/videos/entrada/.gitkeep
 *.mp4
@@ -28,14 +30,20 @@ htmlcov/
 *.mpg
 *.mpeg
 
-# Salidas de inferencia, seguimiento, calibración y análisis
+# Inference, tracking, calibration and analysis outputs
+/results/
 /resultados/*
 !/resultados/.gitkeep
 /ref_*.png
 
-# Reportes locales de diagnóstico, pruebas y evaluación por video
+# Local diagnostic, test and per-video reports
 /docs/entorno.json
 /docs/modelo_verificado.json
 /docs/cajas_invalidas_ronda_*.json
 /docs/pruebas_*.xml
 /docs/reporte_tecnico_*.pdf
+/docs/environment.json
+/docs/verified_model.json
+/docs/invalid_boxes_batch_*.json
+/docs/tests_*.xml
+/docs/technical_report_*.pdf

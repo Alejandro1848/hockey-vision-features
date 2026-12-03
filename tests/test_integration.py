@@ -1,10 +1,10 @@
-"""Pruebas reales del checkpoint oficial; ninguna entrada real de hockey."""
+"""Run the official checkpoint on synthetic inputs."""
 import numpy as np
 import pytest
-from src.configuracion import Config, WEIGHTS
-from src.modelo import Detector, EXPECTED_CLASSES, canonical_class, probe_mps, select_device, verify_weights
-from src.inferencia import process_video
-from src.procesamiento_video import validate_video
+from src.configuration import Config, WEIGHTS
+from src.model import Detector, EXPECTED_CLASSES, canonical_class, probe_mps, select_device, verify_weights
+from src.inference import process_video
+from src.video_io import validate_video
 
 pytestmark = pytest.mark.integration
 
@@ -19,7 +19,7 @@ def test_official_weights():
 def test_real_mps_tensor():
     report = probe_mps()
     if not report["is_available"]:
-        pytest.skip("MPS no visible en este contexto; repetir fuera del sandbox.")
+        pytest.skip("MPS unavailable in this environment. Run on an MPS-capable host.")
     assert report["is_built"] and report["tensor_ok"], report
 
 
@@ -50,4 +50,4 @@ def test_official_model_synthetic_video(official_detector, make_video, tmp_path,
                            Config(max_frames=2), official_detector)
     assert report["processed_frames"] == 2 and report["status"] == "limited"
     assert report["device"] == official_detector.device
-    assert validate_video(tmp_path / "technical-output" / "video_anotado.mp4", True)["total_frames"] == 2
+    assert validate_video(tmp_path / "technical-output" / "annotated_video.mp4", True)["total_frames"] == 2
