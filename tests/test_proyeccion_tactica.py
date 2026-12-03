@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from src import ROOT
-from src.calibracion_pista import calibrar_fotograma, cargar_calibracion
+from src.calibracion_pista import ETIQUETAS_MARCAS, calibrar_fotograma, cargar_calibracion
 from src.homografia import distancia_m, encadenar, estimar_homografia, imagen_a_pista, proyectar, verificar_distribucion
 from src.pista import PIE, cargar_pista
 import pandas as pd
@@ -74,6 +74,19 @@ def test_dimensiones_pista():
     assert m["punto_zona_der_lejano"] == pytest.approx((69 * PIE, 22 * PIE))
     assert PISTA.estado_marca("azul_izq_banda_lejano") == "supuesta"
     assert PISTA.estado_marca("punto_zona_der_cercano") == "verificada"
+
+
+def test_etiquetas_de_todas_las_marcas_y_numeros_de_la_guia():
+    nombres = sorted(PISTA.marcas())
+    assert set(ETIQUETAS_MARCAS) == set(nombres)
+    assert len(set(ETIQUETAS_MARCAS.values())) == len(nombres)
+    for numero, etiqueta in {
+        4: "Right blue line at far boards",
+        8: "Near edge of center circle",
+        19: "Center line at far boards",
+        29: "Far right neutral-zone faceoff spot",
+    }.items():
+        assert ETIQUETAS_MARCAS[nombres[numero - 1]] == etiqueta
 
 
 def test_calibracion_guardada_reservas_bajo_un_metro():

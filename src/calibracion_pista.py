@@ -29,6 +29,45 @@ from src.pista import Pista, cargar_pista
 
 COLORES = {"roja": (40, 40, 230), "azul": (220, 120, 30), "area": (40, 40, 230), "banda": (0, 200, 255)}
 
+# Los identificadores son las claves de los JSON y fijan el orden histórico del menú.
+ETIQUETAS_MARCAS = {
+    "apice_area_der": "Tip of right goal crease",
+    "apice_area_izq": "Tip of left goal crease",
+    "azul_der_banda_cercano": "Right blue line at near boards",
+    "azul_der_banda_lejano": "Right blue line at far boards",
+    "azul_izq_banda_cercano": "Left blue line at near boards",
+    "azul_izq_banda_lejano": "Left blue line at far boards",
+    "centro": "Center ice faceoff spot",
+    "circulo_central_linea_central_cercano": "Near edge of center circle",
+    "circulo_central_linea_central_lejano": "Far edge of center circle",
+    "hash_der_cercano_exterior": "Outer hash marks on near right circle",
+    "hash_der_cercano_interior": "Inner hash marks on near right circle",
+    "hash_der_lejano_exterior": "Outer hash marks on far right circle",
+    "hash_der_lejano_interior": "Inner hash marks on far right circle",
+    "hash_izq_cercano_exterior": "Outer hash marks on near left circle",
+    "hash_izq_cercano_interior": "Inner hash marks on near left circle",
+    "hash_izq_lejano_exterior": "Outer hash marks on far left circle",
+    "hash_izq_lejano_interior": "Inner hash marks on far left circle",
+    "linea_central_banda_cercano": "Center line at near boards",
+    "linea_central_banda_lejano": "Center line at far boards",
+    "linea_gol_der_banda_cercano": "Right goal line at near boards",
+    "linea_gol_der_banda_lejano": "Right goal line at far boards",
+    "linea_gol_izq_banda_cercano": "Left goal line at near boards",
+    "linea_gol_izq_banda_lejano": "Left goal line at far boards",
+    "poste_der_cercano": "Near post of right goal",
+    "poste_der_lejano": "Far post of right goal",
+    "poste_izq_cercano": "Near post of left goal",
+    "poste_izq_lejano": "Far post of left goal",
+    "punto_neutral_der_cercano": "Near right neutral-zone faceoff spot",
+    "punto_neutral_der_lejano": "Far right neutral-zone faceoff spot",
+    "punto_neutral_izq_cercano": "Near left neutral-zone faceoff spot",
+    "punto_neutral_izq_lejano": "Far left neutral-zone faceoff spot",
+    "punto_zona_der_cercano": "Near right end-zone faceoff spot",
+    "punto_zona_der_lejano": "Far right end-zone faceoff spot",
+    "punto_zona_izq_cercano": "Near left end-zone faceoff spot",
+    "punto_zona_izq_lejano": "Far left end-zone faceoff spot",
+}
+
 
 def ruta(p) -> Path:
     p = Path(p)
@@ -129,15 +168,26 @@ def dibujar_correspondencias(img: np.ndarray, kf: dict, H: np.ndarray, pista: Pi
     out = img.copy()
     marcas = pista.marcas()
     for p in kf["puntos"]:
-        col = (0, 220, 0) if p.get("uso", "ajuste") == "ajuste" else (255, 0, 255)
-        cv2.circle(out, (int(p["u"]), int(p["v"])), 8, col, 2, cv2.LINE_AA)
+        dibujar_marca(out, p)
         q = pista_a_imagen(H, [marcas[p["marca"]]])[0]
         if np.isfinite(q).all():
             cv2.drawMarker(out, tuple(np.round(q).astype(int)), (0, 255, 255), cv2.MARKER_CROSS, 14, 2)
-        cv2.putText(out, p["marca"], (int(p["u"]) + 10, int(p["v"]) - 10), 0, 0.5, col, 2, cv2.LINE_AA)
     for r in kf.get("referencias", []):
         cv2.drawMarker(out, (int(r["u"]), int(r["v"])), (255, 0, 255), cv2.MARKER_DIAMOND, 14, 2)
     return out
+
+
+def dibujar_marca(img: np.ndarray, punto: dict) -> None:
+    x, y = int(punto["u"]), int(punto["v"])
+    color = (0, 220, 0) if punto.get("uso", "ajuste") == "ajuste" else (255, 0, 255)
+    etiqueta = ETIQUETAS_MARCAS[punto["marca"]]
+    fuente = cv2.FONT_HERSHEY_SIMPLEX
+    escala = 0.65
+    (ancho, alto), _ = cv2.getTextSize(etiqueta, fuente, escala, 1)
+    origen = (max(2, min(x + 10, img.shape[1] - ancho - 3)), max(alto + 2, y - 10))
+    cv2.circle(img, (x, y), 8, color, 2, cv2.LINE_AA)
+    cv2.putText(img, etiqueta, origen, fuente, escala, (0, 0, 0), 3, cv2.LINE_AA)
+    cv2.putText(img, etiqueta, origen, fuente, escala, color, 1, cv2.LINE_AA)
 
 
 # --------------------------------------------------------------------------------------------
@@ -163,19 +213,21 @@ def marcar(video: Path, frame_id: int, salida: Path, pista: Pista) -> None:
             kf["puntos"] = [p for p in kf["puntos"] if p["marca"] != nombres[estado["i"]]]
             kf["puntos"].append({"marca": nombres[estado["i"]], "u": float(x), "v": float(y), "uso": estado["uso"]})
 
-    cv2.namedWindow("calibracion", cv2.WINDOW_NORMAL)
-    cv2.setMouseCallback("calibracion", clic)
+    ventana = "Rink calibration"
+    cv2.namedWindow(ventana, cv2.WINDOW_NORMAL)
+    cv2.setMouseCallback(ventana, clic)
     while True:
         vis = img.copy()
         for p in kf["puntos"]:
-            col = (0, 220, 0) if p["uso"] == "ajuste" else (255, 0, 255)
-            cv2.circle(vis, (int(p["u"]), int(p["v"])), 7, col, 2)
-            cv2.putText(vis, p["marca"], (int(p["u"]) + 8, int(p["v"]) - 8), 0, 0.5, col, 1)
-        cv2.rectangle(vis, (0, vis.shape[0] - 40), (vis.shape[1], vis.shape[0]), (0, 0, 0), -1)
-        cv2.putText(vis, f"[{estado['i'] + 1}/{len(nombres)}] {nombres[estado['i']]}  uso={estado['uso']}  "
-                         f"(n/p marca, clic fija, r uso, f refinar, u deshacer, s guardar, q salir)",
-                    (10, vis.shape[0] - 12), 0, 0.6, (255, 255, 255), 1)
-        cv2.imshow("calibracion", vis)
+            dibujar_marca(vis, p)
+        etiqueta = ETIQUETAS_MARCAS[nombres[estado["i"]]]
+        uso = "fit" if estado["uso"] == "ajuste" else "check"
+        cv2.rectangle(vis, (0, vis.shape[0] - 52), (vis.shape[1], vis.shape[0]), (0, 0, 0), -1)
+        cv2.putText(vis, f"[{estado['i'] + 1}/{len(nombres)}] {etiqueta}  |  Use: {uso}",
+                    (10, vis.shape[0] - 31), 0, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.putText(vis, "n/p: next/previous  click: mark  r: fit/check  f: refine  u: undo  s: save  q: quit",
+                    (10, vis.shape[0] - 9), 0, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.imshow(ventana, vis)
         k = cv2.waitKey(30) & 0xFF
         if k == ord("n"):
             estado["i"] = (estado["i"] + 1) % len(nombres)
